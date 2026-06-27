@@ -1,0 +1,594 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #000; }
+#app {
+  background: #000;
+  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  color: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+#viewfinder {
+  flex: 1;
+  position: relative;
+  background: #111;
+  min-height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+  transform-origin: center center;
+  transition: transform 0.15s ease;
+}
+#canvas { display: none; }
+#placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #555;
+  text-align: center;
+  padding: 2rem;
+}
+#placeholder i { font-size: 48px; }
+#placeholder p { font-size: 14px; line-height: 1.6; }
+#hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
+}
+#mode-badge {
+  background: rgba(255,255,255,0.15);
+  border: 0.5px solid rgba(255,255,255,0.25);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+#zoom-display {
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(0,0,0,0.4);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+#quality-badge {
+  font-size: 11px;
+  color: #f0c040;
+  font-weight: 500;
+  background: rgba(0,0,0,0.4);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+#controls-bottom {
+  background: #111;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#mode-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.mode-tab {
+  background: transparent;
+  border: 0.5px solid #333;
+  color: #888;
+  padding: 6px 18px;
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mode-tab.active {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+  font-weight: 500;
+}
+#main-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+#start-btn {
+  background: #1a73e8;
+  border: none;
+  color: #fff;
+  padding: 10px 22px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#start-btn:hover { background: #1557b0; }
+#shutter {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s;
+  position: relative;
+}
+#shutter:hover { transform: scale(1.05); }
+#shutter:active { transform: scale(0.95); }
+#shutter-inner {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+  transition: all 0.15s;
+}
+#shutter.video-mode #shutter-inner {
+  background: #e53935;
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+}
+#shutter.recording #shutter-inner {
+  background: #e53935;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: pulse-rec 1s infinite;
+}
+@keyframes pulse-rec {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+#gallery-preview {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  border: 2px solid #333;
+  background: #222;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#gallery-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+#gallery-preview i { color: #555; font-size: 22px; }
+#zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+.zoom-btn {
+  background: rgba(255,255,255,0.1);
+  border: 0.5px solid #333;
+  color: #fff;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s;
+}
+.zoom-btn:hover { background: rgba(255,255,255,0.2); }
+.zoom-preset {
+  background: rgba(255,255,255,0.08);
+  border: 0.5px solid #333;
+  color: #aaa;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.zoom-preset:hover, .zoom-preset.active { background: rgba(255,255,255,0.2); color: #fff; }
+#zoom-slider {
+  width: 100%;
+  accent-color: #1a73e8;
+}
+#status-bar {
+  background: #0a0a0a;
+  padding: 6px 16px;
+  font-size: 11px;
+  color: #555;
+  text-align: center;
+}
+#photo-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.05s;
+}
+#rec-indicator {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #e53935;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 20px;
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+#gallery-modal {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.95);
+  z-index: 10;
+  flex-direction: column;
+}
+#gallery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 0.5px solid #222;
+}
+#gallery-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+#gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  overflow-y: auto;
+  flex: 1;
+}
+.gallery-item {
+  aspect-ratio: 1;
+  background: #222;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+}
+.gallery-item img, .gallery-item video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery-item-badge {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: rgba(0,0,0,0.6);
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 10px;
+  color: #fff;
+}
+#download-btn {
+  background: none;
+  border: 0.5px solid #444;
+  color: #aaa;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#download-btn:hover { border-color: #888; color: #fff; }
+</style>
+
+<h2 class="sr-only">Webカメラアプリ — 写真・動画撮影とズーム機能</h2>
+<div id="app">
+  <div id="viewfinder">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div id="placeholder">
+      <i class="ti ti-camera" aria-hidden="true"></i>
+      <p>「カメラを起動」ボタンを押して<br>カメラへのアクセスを許可してください</p>
+    </div>
+    <div id="hud" style="display:none;">
+      <div id="mode-badge">写真</div>
+      <div id="rec-indicator"><span style="width:8px;height:8px;background:#fff;border-radius:50%;display:inline-block;animation:pulse-rec 1s infinite"></span>録画中</div>
+      <div id="zoom-display">1.0×</div>
+      <div id="quality-badge">4K</div>
+    </div>
+    <div id="photo-flash"></div>
+  </div>
+
+  <div id="controls-bottom">
+    <div id="mode-tabs">
+      <button class="mode-tab active" data-mode="photo" onclick="switchMode('photo')">
+        <i class="ti ti-camera" aria-hidden="true"></i> 写真
+      </button>
+      <button class="mode-tab" data-mode="video" onclick="switchMode('video')">
+        <i class="ti ti-video" aria-hidden="true"></i> 動画
+      </button>
+    </div>
+
+    <div id="zoom-controls">
+      <button class="zoom-btn" onclick="addZoom(-0.5)" aria-label="ズームアウト"><i class="ti ti-minus" aria-hidden="true"></i></button>
+      <button class="zoom-preset" onclick="setZoom(1)">1×</button>
+      <button class="zoom-preset" onclick="setZoom(2)">2×</button>
+      <button class="zoom-preset" onclick="setZoom(5)">5×</button>
+      <button class="zoom-preset" onclick="setZoom(10)">10×</button>
+      <button class="zoom-btn" onclick="addZoom(0.5)" aria-label="ズームイン"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    </div>
+    <input type="range" id="zoom-slider" min="1" max="10" step="0.1" value="1" oninput="setZoom(parseFloat(this.value))">
+
+    <div id="main-controls">
+      <button id="start-btn" onclick="startCamera()">
+        <i class="ti ti-camera" aria-hidden="true"></i> カメラを起動
+      </button>
+      <button id="shutter" onclick="captureAction()" disabled aria-label="シャッター">
+        <div id="shutter-inner"></div>
+      </button>
+      <div id="gallery-preview" onclick="openGallery()" role="button" tabindex="0" aria-label="ギャラリーを開く">
+        <i class="ti ti-photo" aria-hidden="true"></i>
+        <img id="last-thumb" alt="最後に撮影した画像">
+      </div>
+    </div>
+  </div>
+  <div id="status-bar">準備完了 — カメラを起動して撮影を開始</div>
+
+  <div id="gallery-modal">
+    <div id="gallery-header">
+      <span style="font-size:15px;font-weight:500;">ギャラリー (<span id="gallery-count">0</span>)</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="download-btn" onclick="downloadAll()"><i class="ti ti-download" aria-hidden="true"></i> 全て保存</button>
+        <button id="gallery-close" onclick="closeGallery()" aria-label="閉じる"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div id="gallery-grid"></div>
+  </div>
+</div>
+
+<script>
+let stream = null;
+let currentMode = 'photo';
+let currentZoom = 1;
+let isRecording = false;
+let mediaRecorder = null;
+let recordedChunks = [];
+let capturedItems = [];
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const shutter = document.getElementById('shutter');
+const shutterInner = document.getElementById('shutter-inner');
+const statusBar = document.getElementById('status-bar');
+const zoomDisplay = document.getElementById('zoom-display');
+const hud = document.getElementById('hud');
+const modeBadge = document.getElementById('mode-badge');
+const placeholder = document.getElementById('placeholder');
+const startBtn = document.getElementById('start-btn');
+
+async function startCamera() {
+  try {
+    statusBar.textContent = 'カメラへのアクセスをリクエスト中...';
+    const constraints = {
+      video: {
+        width: { ideal: 3840 },
+        height: { ideal: 2160 },
+        facingMode: 'environment'
+      },
+      audio: currentMode === 'video'
+    };
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+    video.srcObject = stream;
+    video.style.display = 'block';
+    placeholder.style.display = 'none';
+    hud.style.display = 'flex';
+    shutter.disabled = false;
+    startBtn.style.display = 'none';
+    const track = stream.getVideoTracks()[0];
+    const settings = track.getSettings();
+    const w = settings.width || 1920;
+    const h = settings.height || 1080;
+    let quality = '1080p';
+    if (w >= 3840) quality = '4K';
+    else if (w >= 2560) quality = '1440p';
+    else if (w >= 1920) quality = '1080p';
+    document.getElementById('quality-badge').textContent = quality;
+    statusBar.textContent = `カメラ起動完了 — ${w}×${h} (${quality})`;
+  } catch (e) {
+    statusBar.textContent = 'カメラへのアクセスが拒否されました。ブラウザの設定を確認してください。';
+  }
+}
+
+function setZoom(val) {
+  currentZoom = Math.min(Math.max(val, 1), 10);
+  document.getElementById('zoom-slider').value = currentZoom;
+  zoomDisplay.textContent = currentZoom.toFixed(1) + '×';
+  video.style.transform = `scale(${currentZoom})`;
+  document.querySelectorAll('.zoom-preset').forEach(b => {
+    b.classList.toggle('active', parseFloat(b.textContent) === currentZoom);
+  });
+  if (stream) {
+    const track = stream.getVideoTracks()[0];
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (caps.zoom) {
+      const z = caps.zoom.min + (currentZoom - 1) / 9 * (caps.zoom.max - caps.zoom.min);
+      track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+    }
+  }
+}
+
+function addZoom(delta) { setZoom(currentZoom + delta); }
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  modeBadge.textContent = mode === 'photo' ? '写真' : '動画';
+  if (mode === 'video') {
+    shutter.classList.add('video-mode');
+  } else {
+    shutter.classList.remove('video-mode');
+    shutter.classList.remove('recording');
+  }
+  statusBar.textContent = mode === 'photo' ? '写真モード — シャッターを押して撮影' : '動画モード — ボタンを押して録画開始';
+}
+
+function captureAction() {
+  if (!stream) return;
+  if (currentMode === 'photo') takePhoto();
+  else toggleRecording();
+}
+
+function takePhoto() {
+  const track = stream.getVideoTracks()[0];
+  const settings = track.getSettings();
+  canvas.width = settings.width || 1920;
+  canvas.height = settings.height || 1080;
+  const ctx = canvas.getContext('2d');
+  if (currentZoom > 1) {
+    const scale = currentZoom;
+    const sw = canvas.width / scale;
+    const sh = canvas.height / scale;
+    const sx = (canvas.width - sw) / 2;
+    const sy = (canvas.height - sh) / 2;
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  }
+  const flash = document.getElementById('photo-flash');
+  flash.style.opacity = '1';
+  setTimeout(() => { flash.style.opacity = '0'; }, 100);
+  const dataURL = canvas.toDataURL('image/jpeg', 0.97);
+  addToGallery({ type: 'photo', src: dataURL, time: new Date() });
+  statusBar.textContent = `写真撮影完了 — ${canvas.width}×${canvas.height}px`;
+}
+
+function toggleRecording() {
+  if (!isRecording) {
+    recordedChunks = [];
+    const opts = { mimeType: 'video/webm;codecs=vp9' };
+    try { mediaRecorder = new MediaRecorder(stream, opts); }
+    catch(e) { mediaRecorder = new MediaRecorder(stream); }
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      addToGallery({ type: 'video', src: url, time: new Date() });
+      statusBar.textContent = '録画完了 — ギャラリーに保存されました';
+    };
+    mediaRecorder.start(100);
+    isRecording = true;
+    shutter.classList.remove('video-mode');
+    shutter.classList.add('recording');
+    document.getElementById('rec-indicator').style.display = 'flex';
+    statusBar.textContent = '録画中... もう一度押すと停止';
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    shutter.classList.remove('recording');
+    shutter.classList.add('video-mode');
+    document.getElementById('rec-indicator').style.display = 'none';
+  }
+}
+
+function addToGallery(item) {
+  capturedItems.unshift(item);
+  const thumb = document.getElementById('last-thumb');
+  const icon = document.querySelector('#gallery-preview i');
+  if (item.type === 'photo') {
+    thumb.src = item.src;
+    thumb.style.display = 'block';
+    if (icon) icon.style.display = 'none';
+  }
+  document.getElementById('gallery-count').textContent = capturedItems.length;
+}
+
+function openGallery() {
+  const modal = document.getElementById('gallery-modal');
+  const grid = document.getElementById('gallery-grid');
+  modal.style.display = 'flex';
+  grid.innerHTML = '';
+  capturedItems.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'gallery-item';
+    if (item.type === 'photo') {
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.alt = `写真 ${i + 1}`;
+      const badge = document.createElement('div');
+      badge.className = 'gallery-item-badge';
+      badge.textContent = '写真';
+      div.appendChild(img);
+      div.appendChild(badge);
+      div.onclick = () => downloadItem(item, i);
+    } else {
+      const vid = document.createElement('video');
+      vid.src = item.src;
+      vid.controls = true;
+      vid.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+      const badge = document.createElement('div');
+      badge.className = 'gallery-item-badge';
+      badge.textContent = '動画';
+      div.appendChild(vid);
+      div.appendChild(badge);
+    }
+    grid.appendChild(div);
+  });
+  if (capturedItems.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:#555;"><i class="ti ti-photo-off" style="font-size:36px;display:block;margin-bottom:8px"></i>まだ何も撮影していません</div>';
+  }
+}
+
+function closeGallery() {
+  document.getElementById('gallery-modal').style.display = 'none';
+}
+
+function downloadItem(item, i) {
+  const a = document.createElement('a');
+  a.href = item.src;
+  a.download = `camera_${item.type}_${i + 1}.${item.type === 'photo' ? 'jpg' : 'webm'}`;
+  a.click();
+}
+
+function downloadAll() {
+  capturedItems.forEach((item, i) => downloadItem(item, i));
+}
+
+video.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? -0.3 : 0.3;
+  setZoom(currentZoom + delta);
+}, { passive: false });
+</script>
